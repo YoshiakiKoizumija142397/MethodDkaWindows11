@@ -1,3 +1,14 @@
+> **MethodDka Ecosystem**: 本リポジトリは超高精度多項式根ソルバープロジェクトの一部です。
+> 全6つのディストリビューションを展開しています：
+> [📦 Core (CUI)](https://github.com/YoshiakiKoizumija142397/method-dka-core) | 
+> [🖥️ Win11 (GUI)](https://github.com/YoshiakiKoizumija142397/MethodDkaWindows11) | 
+> [🌐 Web (PWA)](https://github.com/YoshiakiKoizumija142397/MethodDka) | 
+> [📱 Android (Java)](https://github.com/YoshiakiKoizumija142397) | 
+> [📜 N88-BASIC](https://github.com/YoshiakiKoizumija142397/MethodDkaN88BASIC) |
+> [📜 VB Express](https://github.com/YoshiakiKoizumija142397/MethodDkaVBExpressEdition)
+
+---
+
 # MethodDka (最大200次対応・260桁内部演算／最大180桁形式出力の多項式数値解法 Web アプリ - 180桁バージョン)
 
 [日本語](https://github.com/YoshiakiKoizumija142397/MethodDkaWindows11) | [English](https://github.com/YoshiakiKoizumija142397/MethodDkaWindows11/blob/main/README_EN.md)
