@@ -4,191 +4,216 @@
 > [🖥️ Win11 (GUI)](https://github.com/YoshiakiKoizumija142397/MethodDkaWindows11) | 
 > [🌐 Web (PWA)](https://github.com/YoshiakiKoizumija142397/MethodDka) | 
 > [📱 Android (Java)](https://github.com/YoshiakiKoizumija142397) | 
-> [📜 N88-BASIC](https://github.com/YoshiakiKoizumija142397/MethodDkaN88BASIC) |
+> [📜 N88-BASIC](https://github.com/YoshiakiKoizumija142397/MethodDkaN88BASIC) | 
 > [📜 VB Express](https://github.com/YoshiakiKoizumija142397/MethodDkaVBExpressEdition)
 
 ---
+# MethodDka (最大1000次対応・階層型マルチプレシジョン［前処理600桁/BigInt → DKA 500桁 → 最大180桁形式出力］の多項式数値解法 Web アプリ)
 
-# MethodDka (最大200次対応・260桁内部演算／最大180桁形式出力の多項式数値解法 Web アプリ - 180桁バージョン)
-
-[日本語](https://github.com/YoshiakiKoizumija142397/MethodDkaWindows11) | [English](https://github.com/YoshiakiKoizumija142397/MethodDkaWindows11/blob/main/README_EN.md)
+[日本語](#-日本語概要) | [English](README.en.md)
 
 ## 🇯🇵 日本語概要
 
-*MethodDka* は、HTML と JavaScript だけで動作する多項式数値解法・因数分解 Web アプリケーション（および MSI インストーラー版）の **180桁バージョン** です。DKA法（Durand-Kerner-Aberth 法）を採用し、Decimal.js による **260桁内部演算** を行います。実部は有効数字180桁、虚部は $10^{-180}$ の単位で四捨五入して表示します。この表示桁数は正しい有効桁数を保証しません。20次ウィルキンソン多項式の既知根 1〜20 とのベンチマーク照合では、検証実行において高精度な一致を確認しています。
+*MethodDka* は、HTML と JavaScript だけで動作する多項式数値解法・因数分解 Web アプリケーションです。200次多項式（200次ウィルキンソン多項式等）における最大180桁形式の精度目標を見据え、上流の前処理フェーズを **600桁**（整数係数は **BigInt 厳密演算**）、後工程の DKA 法（Durand-Kerner-Aberth 法）を `Decimal.js` による **500桁内部演算**、出力表示を **最大180桁形式**（実部は有効数字180桁、虚部は $10^{-180}$ の単位で四捨五入）とする3段階の階層型マルチプレシジョン設計を採用しています。表示桁数は正しい有効桁数を保証しません。
 
-本バージョンでは、収束判定値および前処理の許容誤差を **$10^{-180}$** に設定した **180桁バージョン** として最適化されています。また、本プロジェクトは Antigravity と Google の AI である Gemini を活用したAI仕様駆動開発（AI Spec-Driven Development）によって設計・実装されており、すべての数値計算ロジックや検証プロセスは作者自身によって厳密にレビューおよび検証されています。**なお、GitHub Pages で公開しているオンライン版、およびリポジトリから ZIP 形式でダウンロードしてブラウザ等で直接ご利用いただくオフライン版については、今回の Node.js 関連のアップデートやセキュリティパッチは一切影響いたしません（関係ありません）。**
+20次ウィルキンソン多項式の既知根 1〜20 とのベンチマーク照合では、ある検証実行の実部がおよそ247〜258桁一致しました。この結果は当該ベンチマークでの確認であり、他の入力や実行への精度保証ではありません。
 
-前処理ではユンの平方無因子分解を導入し、整数係数は BigInt による厳密演算で、それ以外の係数は180桁精度（収束判定・許容誤差 $\epsilon = 10^{-180}$）で処理し、異なる重複度を持つ根を重複度ごとの平方無因子多項式 $Q_k(x)$ に分離します。検証済みの各因子を既存の DKA エンジンへ個別に渡し、重複度で重み付けした次数の再構成を検査します。検証に失敗した場合は診断ログを表示して元の多項式へフォールバックします。
+**v3.6.1** では、これまでのユンの平方無因子分解（整数係数のBigInt厳密演算および高桁処理による重根分離）や、180桁丸めによる緑色Pass判定に加え、新たに**個別根の収束ステータス管理（Root-wise Convergence Locking）**および**停滞検知（Stagnation Detection）に基づくアーリー・エグジット（早期離脱）制御**を導入しました。検証ロードマップとしては、**150次ウィルキンソン多項式のデバッグ・収束確認を完了した後に、200次ウィルキンソン多項式の検証と収束改善へ段階的に進む** 方針を採用しています。
 
 ---
 
-## 📋 システム仕様 (Technical Specifications - 180桁バージョン)
+## 📋 システム仕様 (Technical Specifications - v3.6.1)
 
-| 項目 | 詳細仕様 (180桁バージョン 拡張) |
+| 項目 | 詳細仕様 (v3.6.1) |
 | --- | --- |
 | **コア解法** | DKA法 (Durand-Kerner-Aberth Simultaneous Root-Finding Method) |
-| **演算精度階層** | **階層型マルチプレシジョン設計 (180桁バージョン)**<br>
-
-<br>
-
-<br>・前処理フェーズ: 整数係数は **BigInt厳密演算**、その他は **180桁固定精度**（収束判定・許容誤差 $\epsilon = 10^{-180}$）<br>
-
-<br>
-
-<br>・後工程ソルバー: **260桁内部演算 / 最大180桁形式で出力**（ガード桁を確保し、補正量閾値・収束判定値を $\epsilon = 10^{-180}$ に設定。出力桁数は正しい有効桁数を保証しません） |
-| **精度の解釈** | 実部は有効数字180桁、虚部は $10^{-180}$ の単位で四捨五入して出力します。これは表示形式であり、正しい有効桁数の保証ではありません。正規化残差は後退誤差の数値指標です。 |
-| **AI仕様駆動開発** | **AI Spec-Driven Development (Antigravity & Gemini)**<br>
-
-<br>
-
-<br>・仕様策定からコード生成、自動デバッグ、ベンチマークテスト、MSIパッケージングに至るまでAI支援を全面的に活用し、作者自身がすべてのプロセスを厳密にレビュー・検証。 |
-| **自動前処理 (GCD)** | **ユンの平方無因子分解 (Yun's Square-free Decomposition)**<br>
-
-<br>
-
-<br>・微分多項式 $P'(x)$ とのユークリッド互除法による $\gcd(P, P')$ の算出<br>
-
-<br>
-
-<br>・整数係数では BigInt 擬似剰余列を使った厳密 GCD、それ以外では180桁精度（$\epsilon = 10^{-180}$）と動的多項式除算 (`polyDivide`) を用いて重複度別の平方無因子群 $Q_k(x)$ を抽出 |
-| **セーフティガード機構** | 各多項式除算の余り、因子の平方無因子性、重複度を反映した再構成次数を検証。失敗時は診断ログを出して元多項式を DKA へ渡す。 |
-| **数値安定化** | 非整数係数の前処理と各 DKA 因子をそれぞれモニック化し、Fujiwara 根上界に基づく変数スケール $x = Sy$ を適用 |
-| **初期値配置** | スケール済み変数 $y$ の円周上に Aberth 初期値を配置 |
-| **対応最高次数** | 最高 200 次 ($n \le 200$) |
+| **演算精度階層** | **3段階の階層型マルチプレシジョン設計**<br><br>・前処理フェーズ（最上位層）: 整数係数は **BigInt厳密演算**、非整数係数は **600桁固定精度**（上流から下流へ精度が段階的に降りる設計で、非整数係数を含む200次180桁目標の条件数増幅に対するマージンを確保）<br><br>・後工程ソルバー（DKA）: `Decimal.js` による **500桁内部演算**（200次180桁目標に向けた十分な内部桁数・ガード桁を確保）<br><br>・出力表示: **最大180桁形式**（実部は有効数字180桁、虚部は $10^{-180}$ の単位で四捨五入。出力桁数は正しい有効桁数を保証しません） |
+| **収束・停滞・残差基準** | ・収束判定閾値: スケール空間での個別根の補正量 $|\Delta y_i| \le \mathbf{10^{-220}}$（$\epsilon_{\text{conv}} = 10^{-220}$）を満たした根を反復収束とみなし、個別ロック対象とする<br><br>・停滞検知条件: 補正量の減少率や変化量が連続監視ステップで頭打ちになった場合、早期離脱（アーリー・エグジット）を実行<br><br>・残差 Pass 基準: 正規化残差（後退誤差）および再構成残差が **$\le 10^{-180}$** の根を緑色（Pass）でハイライト（数値指標であり真の誤差・有効桁数の証明ではありません） |
+| **精度の解釈** | 実部は有効数字180桁、虚部は $10^{-180}$ の単位で四捨五入して出力します。これは表示形式であり、正しい有効桁数の保証ではありません。20次ウィルキンソン多項式との照合結果はそのベンチマークに限った数値確認です。正規化残差は後退誤差の数値指標です。例えば残差 $10^{-307}$ は「根が307桁正しい」ことを意味せず、有効桁数を認証するものでもありません。 |
+| **自動前処理 (GCD)** | **ユンの平方無因子分解 (Yun's Square-free Decomposition)**<br><br>・微分多項式 $P'(x)$ とのユークリッド互除法による $\gcd(P, P')$ の算出<br><br>・整数係数ではBigInt擬似剰余列を使った厳密GCD、非整数係数では600桁精度と動的多項式除算 (`polyDivide`) を用いて重複度別の平方無因子群 $Q_k(x)$ を抽出<br><br>・重複度 $m$ の自動計算と結果の展開処理 |
+| **ループ制御方式** | **個別根収束ステータス管理 (Root-wise Convergence Locking)**<br><br>・全根を一括同期するループを廃し、各根の収束状況を独立して追跡。<br><br>・収束閾値 $\epsilon_{\text{conv}} = 10^{-220}$ を満たした根を動的にロック（以降の反復計算から除外）し、未収束の根へ計算リソースを集中。 |
+| **アーリー・エグジット判定** | **補正量閾値と停滞検知 (Stagnation Detection)**<br><br>・各反復における補正量 $\Delta z$ の減少率および丸め誤差限界を監視。<br><br>・理論的・数値的にこれ以上の精度向上が見込めない「頭打ち（停滞）」状態を検出し、過剰なセーフティロック到達を防いでスマートにループを離脱。 |
+| **セーフティガード機構** | 各多項式除算の余り、因子の平方無因子性、重複度を反映した再構成次数を検証。失敗時は診断ログを出して元多項式をDKAへ渡す。 |
+| **数値安定化** | 非整数係数の前処理と各DKA因子をそれぞれモニック化し、Fujiwara根上界に基づく変数スケール $x=S y$ を適用 |
+| **初期値配置** | スケール済み変数 $y$ の円周上にAberth初期値を配置 |
+| **対応最高次数** | 最高 1000 次 ($n \le 1000$) |
 | **多項式評価** | ホーナー法 (Horner's Method) による高精度多項式直評価 |
-| **セーフティロック** | 反復上限の既定値は因子ごとに **5,000回**（入力欄で10〜50,000回に設定可能。収束判定値は $10^{-180}$）。上限到達時はその時点の解と最終補正量を出力 |
-| **結果処理** | 実部昇順ソート、複素数表記 ($a + bi$)、重複度表示、DKA最終補正量、各根の正規化残差、全根からの係数再構成残差を表示。 |
-| **動作環境** | 計算はクライアントサイド（HTML5 / JavaScript ES6+）。MSI インストーラー版では Windows 環境へネイティブに近い形でパッケージングされ、Node.js セキュリティパッチを適用済み。<br>
-
-<br>※ **GitHub Pages のオンライン版および ZIP ダウンロードによるオフライン版は、ブラウザ単体で動作するため今回の Node.js セキュリティ要件等の影響は受けません。** |
+| **セーフティロック** | 反復上限の既定値は因子ごとに **5,000回**（入力欄で10〜50,000回に設定可能）。上限到達時はその時点の解と最終補正量を出力 |
+| **結果処理** | 実部昇順ソート、複素数表記 ($a + bi$)、重複度表示、DKA最終補正量、各根の正規化残差、全根からの係数再構成残差を表示。反復収束と検査結果を別々に報告します。**残差 $\le 10^{-180}$ を満たした解は「Pass（緑色）」でハイライト表示されます。** |
+| **動作環境** | 計算はクライアントサイド（HTML5 / JavaScript ES6+）。計算画面は高精度演算ライブラリ `Decimal.js` をCDNから読み込むため、未キャッシュ時の読み込みにはネットワーク接続が必要。任意のGemini Pro解説にもネットワーク接続が必要 |
 
 ---
 
-## 🚀 主な機能と特徴 (180桁バージョン)
+## 🚀 主な機能と特徴 (v3.6.1)
 
-1. **AI仕様駆動開発 (AI Spec-Driven Development)**:
-* Antigravity と Gemini を駆使した高度な開発プロセスにより、設計・実装・検証を堅牢に遂行。すべての生成コードは作者による厳密な検証を経由。
+1. **階層型マルチプレシジョン設計（前処理600桁/BigInt → DKA 500桁 → 最大180桁出力）**:
+- 200次多項式（200次ウィルキンソン多項式等）における180桁表示目標を見据え、上流の前処理フェーズに **600桁**（整数係数は **BigInt 厳密演算**）、後工程のDKA法に **500桁** を割り当て、上流から下流へ精度が段階的に降りる構成としています。
+- 前処理側により高い桁数を確保することで、GCDや多項式除算・ユン分解の誤差が後工程のDKAソルバーへ混入するのを抑えます。
 
+2. **高次密集根に対する高速化制御 (v3.6.1 新機能)**:
+- ループ制御方式に個別根収束ステータス管理（収束閾値 $\epsilon_{\text{conv}} = 10^{-220}$）を導入し、既に収束条件を満たした根に対する不要な演算をスキップします。
+- さらに、補正量の減少率を監視する停滞検知（Stagnation Detection）により、過剰な反復を防止しループから早期離脱（アーリー・エグジット）するロジックを実装。150次ウィルキンソン多項式のデバッグ完了後に200次へ進む段階的検証の土台となります。
 
-2. **180桁高精度演算・収束判定 ($10^{-180}$)**:
-* 内部260桁演算をベースとしつつ、収束判定値および許容誤差を $10^{-180}$ に設定した 180桁バージョンとして精緻な演算を実行。
-
-
-3. **Node.js セキュリティパッチ対応 (MSI版向け)**:
-* MSIインストーラー版およびソース環境向けに依存関係およびパッケージ構成（`package.json` / `package-lock.json`）をアップデート。
-* ※ **GitHub Pages 版および ZIP 版（オフライン利用）には今回のセキュリティパッチ適用は関係ありません（影響なし）。**
-
+3. **表示と判定の理論的整合性**:
+- 後退誤差の検証基準（$\le 10^{-180}$）と出力表示形式（最大180桁）の整合性を保ち、表示桁数を超える端数の揺らぎを整理します。
+- 反復数にかかわらず、残差 $\le 10^{-180}$ を満たす根は「収束完了」とみなし、画面上で直感的に確認できる緑色のPass判定を行います。
 
 4. **ユンの平方無因子分解**:
-* 整数係数は BigInt による厳密な GCD・多項式除算で、それ以外は180桁精度（$\epsilon = 10^{-180}$）で処理し、同じ重複度を持つ根の因子群 $Q_k(x)$ を分離します。
-
+- 整数係数はBigIntによる厳密なGCD・多項式除算で、非整数係数は600桁精度と高桁閾値で処理し、同じ重複度を持つ根の因子群 $Q_k(x)$ を分離します。各群の平方無因子性と元の次数の再構成を検証します。
 
 5. **動的トラッキング型多項式長除法**:
-* 歯抜けの多項式や次数が激しく変動する演算過程においても、常に最高次数を監視し次数差 (`shift`) を動的に計算して商の正しい位置に係数を書き込む強力な除算アルゴリズムを実装。
-
+- 歯抜けの多項式や次数が激しく変動する演算過程においても、常に最高次数を監視し次数差 (`shift`) を動的に計算して商の正しい位置に係数を書き込む除算アルゴリズムを実装。
 
 6. **検証付きフォールバック**:
-* 割り算の余り、平方無因子性、再構成次数のいずれかが検証を通らない場合は診断ログを出し、元多項式を既存 DKA へ渡します。
+- 割り算の余り、平方無因子性、再構成次数のいずれかが検証を通らない場合は診断をログへ出し、元多項式を既存DKAへ渡します。正常に分解できた混在重根は重複度別に個別計算します。
 
-
-7. **オートスケーリング付き DKA**:
-* 非整数係数の前処理と各平方無因子因子の DKA で、Fujiwara 上界 $S = 2 \max_i \vert{}a_i\vert{}^{1/i}$ を使って $x = Sy$ に変数変換します。
-
+7. **オートスケーリング付きDKA**:
+- 非整数係数の前処理と各平方無因子因子のDKAで、Fujiwara上界 $S=2\max_i \vert{}a_i\vert{}^{1/i}$ を使って $x=S y$ に変数変換します。因子分解後は因子を元の変数へ戻し、DKAは各因子を再スケールして解き、根と最終補正量を元の尺度へ戻します。補正量は真の誤差を保証するものではなく、スケーリングも全ての多項式の収束を保証するものではありません。
 
 8. **Pro デバッグアナライザ (内部可視化モード)**:
-* 前処理の全ステップ（入力 $P(x)$、微分 $P'(x)$、GCD $G(x)$、縮約式 $Q(x)$、余り最大値、重複度判定）を専用黒背景パネルにリアルタイムダンプ。
+- 前処理の全ステップ（入力 $P(x)$、微分 $P'(x)$、GCD $G(x)$、縮約式 $Q(x)$、余り最大値、重複度判定）を画面上の専用黒背景パネルにリアルタイムダンプし、開発・検証を強力にサポート。
 
+9. **リアルタイム進捗 ＆ タイマー UI**:
+- 反復ループ進捗率（%）、経過時間（`hh:mm:ss`）、推定残り時間、完全収束数をリアルタイムに画面描画。
 
-9. **リアルタイム進捗 ＆ タイマー UI / 柔軟な一括ペースト**:
-* 反復ループ進捗率（%）、経過時間、推定残り時間、完全収束数をリアルタイムに描画。カンマ・空白区切り一括ペーストに対応。
+10. **柔軟な一括ペースト機能 ＆ 多言語対応**:
+- 降順（$a_n \dots a_0$）係数のカンマ・空白区切り一括ペースト、および日本語 / English の瞬時言語切替に対応。
 
+11. **クライアントサイド計算・プライバシー保護**:
+- 多項式計算はブラウザー内で実行。Gemini解説を利用しない限り、係数や計算結果を外部へ送信しません。
 
-
----
-
-## 🌐 公式ページ & リポジトリ
-
-* **Web アプリ (Live Demo):** [MethodDka Live Demo](https://github.com/YoshiakiKoizumija142397/MethodDkaWindows11)
-* **GitHub リポジトリ:** [MethodDka Repository](https://github.com/YoshiakiKoizumija142397/MethodDkaWindows11)
-
-## 📄 ライセンス & 開発者情報
-
-* **開発者:** 小泉嘉章 (Yoshiaki Koizumi)
-* **バージョン:** 180桁バージョン (v3.6.0ベース)
-* **ライセンス:** [MIT License](https://github.com/YoshiakiKoizumija142397/MethodDkaWindows11)
+12. **Gemini Proによる任意のAI解説**:
+- 計算結果を日本語または英語で解説。利用者が実行した場合のみ係数と解をGoogle Gemini APIへ送信し、APIキーは送信時に入力欄から消去して保存しません。
 
 ---
 
-## 🇬🇧 英語版 README (`README_EN.md`)
+## 📦 配信・配布形態 (Distribution Formats)
 
-```markdown
-# MethodDka (Polynomial Numerical Solver & Factoring Web App with up to 200th Degree & 260-Digit Internal / 180-Digit Max Output Precision - 180-Digit Version)
+本プロジェクトは、用途と環境に合わせて以下の3つの形態で配布しています。
 
-[日本語](https://github.com/YoshiakiKoizumija142397/MethodDkaWindows11) | [English](https://github.com/YoshiakiKoizumija142397/MethodDkaWindows11/blob/main/README_EN.md)
+1. **オンライン版（GitHub Pages）: v3.6.1**
+- **全OS対応**。インストール不要で、ブラウザからアクセスするだけで最新版が即座に利用可能です。
 
-## 🇬🇧 English Overview
-*MethodDka* is a polynomial numerical solver and factoring web app (along with an MSI installer version) built purely with HTML and JavaScript as the **180-Digit Version**. It adopts the DKA method (Durand-Kerner-Aberth Simultaneous Root-Finding Method) utilizing **260-digit internal precision** via Decimal.js. Real parts are rounded to 180 significant digits, and imaginary parts are rounded to $10^{-180}$. These display digits do not guarantee correct effective accuracy.
+2. **オフライン版（ZIPファイルダウンロード）: v3.6.1**
+- **全OS対応**。リポジトリからZIPファイルをダウンロードして解凍し、ローカル環境で `MethodDka.html` をブラウザで開くことで、オフラインでも動作します（※初回ライブラリ読み込みやAI解説機能を除く）。
 
-In this version, the convergence tolerance and preprocessing precision threshold are strictly set to **$10^{-180}$** for the **180-digit version**. Furthermore, this project is designed and implemented through **AI Spec-Driven Development** leveraging Antigravity and Google's Gemini, with all core logic and verification processes rigorously reviewed and validated by the author. **Please note that the online version hosted on GitHub Pages and the offline version obtained via ZIP download from the repository are entirely unaffected by (and have no relation to) these Node.js-related updates or security patches.**
-
-Preprocessing introduces Yun's square-free decomposition: integer coefficients are handled with exact BigInt arithmetic, while others use 180-digit precision ($\epsilon = 10^{-180}$) to separate roots with distinct multiplicities into square-free polynomials $Q_k(x)$ for each multiplicity. Each verified factor is passed individually to the DKA engine, and the reconstructed degree weighted by multiplicity is checked. If validation fails, diagnostic logs are displayed and the app falls back to the original polynomial.
-
----
-
-## 📋 Technical Specifications (180-Digit Version)
-
-| Item | Detailed Specification (180-Digit Version Extended) |
-| :--- | :--- |
-| **Core Solver** | DKA Method (Durand-Kerner-Aberth Simultaneous Root-Finding Method) |
-| **Precision Tier Architecture** | **Hierarchical Multiprecision Design (180-Digit Version)**<br><br>・Preprocessing Phase: **Exact BigInt arithmetic** for integer coefficients, **180-digit fixed precision** (convergence tolerance & threshold $\epsilon = 10^{-180}$) for others<br><br>・Post-Processing Solver: **260-digit internal precision / up to 180-digit formatted output** (guard digits included, correction threshold & convergence tolerance set to $\epsilon = 10^{-180}$. Output digits do not guarantee correct effective accuracy) |
-| **Interpretation of Precision** | Real parts are output rounded to 180 significant digits, and imaginary parts to $10^{-180}$. This is a display format and does not guarantee correct effective accuracy. Normalized residuals serve as a numerical indicator of backward error. |
-| **AI Spec-Driven Development** | **AI Spec-Driven Development (Antigravity & Gemini)**<br><br>・AI assistance fully integrated across planning, code generation, debugging, benchmarking, and packaging, with rigorous author review and validation on every step. |
-| **Automatic Preprocessing (GCD)** | **Yun's Square-free Decomposition**<br><br>・Computation of $\gcd(P, P')$ via Euclidean algorithm with derivative polynomial $P'(x)$<br><br>・Exact GCD using BigInt pseudo-remainder sequences for integer coefficients, and 180-digit precision ($\epsilon = 10^{-180}$) with dynamic polynomial division (`polyDivide`) for others to extract square-free factors $Q_k(x)$ by multiplicity |
-| **Safety Guard Mechanism** | Validates the remainder of each polynomial division, the square-free property of factors, and the reconstructed degree reflecting multiplicity. If validation fails, logs diagnostics and passes the original polynomial to DKA. |
-| **Numerical Stabilization** | Monic normalization of non-integer coefficient preprocessing and each DKA factor, followed by variable scaling $x = Sy$ based on Fujiwara's root bound |
-| **Initial Value Placement** | Aberth initial values placed on a circle for scaled variable $y$ |
-| **Supported Max Degree** | Up to 200th degree ($n \le 200$) |
-| **Polynomial Evaluation** | High-precision direct polynomial evaluation via Horner's Method |
-| **Safety Lock** | Default iteration limit is **5,000** per factor (configurable from 10 to 50,000 via input field; convergence tolerance set to $10^{-180}$). Upon reaching the limit, current roots and final corrections are output |
-| **Result Processing** | Displays real parts sorted in ascending order, complex number notation ($a + bi$), multiplicity, final DKA corrections, normalized residuals for each root, and coefficient reconstruction residuals from all roots. |
-| **Runtime Environment** | Client-side computation (HTML5 / JavaScript ES6+). The MSI installer version packages it natively for Windows environments with Node.js security patches applied.<br>※ **The GitHub Pages online version and ZIP download edition run purely within the browser and are unaffected by Node.js security requirements.** |
+3. **インストーラ版（MSIパッケージ）: v3.6.1**
+- **Windows 11 26H2 対応**のオフライン向けデスクトップパッケージ（`MethodDkaWindows11` 側と連携して `v3.6.1` へ更新）。
 
 ---
 
-## 🚀 Key Features (180-Digit Version)
+## ⏱ 動作パフォーマンス ＆ 推奨動作環境（実測例）
 
-1. **AI Spec-Driven Development (Antigravity & Gemini)**:
-   - Designed and engineered through an advanced AI-assisted workflow ensuring robust structure and precise implementation, thoroughly vetted by the author.
-2. **180-Digit Precision & Convergence Tolerance ($10^{-180}$)**:
-   - Tailored as the **180-digit version**, utilizing internal 260-digit calculations while enforcing a strict convergence threshold and error tolerance of $10^{-180}$.
-3. **Node.js Security Patch Support (MSI Edition)**:
-   - Updated dependencies and package configuration (`package.json` / `package-lock.json`) for the MSI installer and source development environment.
-   - ※ **GitHub Pages version and ZIP download edition (offline use) are completely unaffected and unrelated to this security patch.**
-4. **Yun's Square-free Decomposition**:
-   - Handles integer coefficients with exact BigInt GCD/division and others with 180-digit precision ($\epsilon = 10^{-180}$), isolating factor groups $Q_k(x)$ with identical root multiplicities.
-5. **Dynamic Tracking Polynomial Long Division**:
-   - Robust division algorithm that continuously monitors leading degrees and dynamically computes degree shifts (`shift`) to write coefficients into correct quotient positions even under sparse polynomials or volatile degree fluctuations.
-6. **Verified Fallback**:
-   - If division remainders, square-free properties, or reconstructed degrees fail validation, diagnostic logs are output and the original polynomial is passed to the legacy DKA engine.
-7. **DKA with Auto-Scaling**:
-   - Applies variable scaling $x = Sy$ using Fujiwara's upper bound $S = 2 \max_i \vert{}a_i\vert{}^{1/i}$ for non-integer preprocessing and each square-free factor's DKA execution.
-8. **Pro Debug Analyzer (Internal Visualization Mode)**:
-   - Real-time dump of all preprocessing steps (input $P(x)$, derivative $P'(x)$, GCD $G(x)$, reduced form $Q(x)$, max remainder, multiplicity checks) onto a dedicated dark-themed console panel.
-9. **Real-Time Progress & Timer UI / Flexible Bulk Paste**:
-   - Renders iteration loop progress percentage, elapsed time, estimated time remaining, and fully converged count in real-time. Supports comma- and space-delimited bulk pasting.
+**【検証環境（Windows 11 Home / 第8世代 Intel Core i7 / 16GB RAM）】**
+
+- **重根テストケース $(x^2+1)^2 = 0$ ($x^4 + 2x^2 + 1 = 0$)**:
+  - **前処理**: 整数係数をBigIntで厳密に処理し、一瞬で GCD = $x^2+1$、重複度 2 を検出。
+  - **総計算時間**: **< 0.01 秒 (一瞬)**
+  - **結果**: 4つの解（$+i, +i, -i, -i$）を取得。表示する補正量はDKAの最終反復補正であり、真の誤差の保証ではありません。
+
+- **20次ウィルキンソン多項式 $W_{20}(x) = \prod_{i=1}^{20} (x - i)$**:
+  - **実測例（1回の実行）**: 上記検証環境での経過時間 **00:00:07**、因子反復合計 **110回**、反復収束 **20/20**、正規化残差チェック（$\le 10^{-180}$） **20/20**、係数再構成誤差 **$2.8046 \times 10^{-247}$**。最大の最終補正量（推定）は **$2.5735 \times 10^{-246}$**（解16）でした。
+
+- **50次ウィルキンソン多項式 $W_{50}(x) = \prod_{i=1}^{50} (x - i)$**:
+  - **実測例（1回の実行）**: 上記と同じ検証環境で、経過時間 **00:01:56**、因子反復合計 **308回**、反復収束 **50/50**、正規化残差チェック（$\le 10^{-180}$） **50/50**、係数再構成誤差 **$2.2324 \times 10^{-220}$** でした。
+
+- **100次ウィルキンソン多項式 $W_{100}(x) = \prod_{i=1}^{100} (x - i)$**:
+  - **v3.6.1 実測例**: アーリー・エグジットと個別ロック制御の導入により、以前は全根収束に約36分を要していた処理が劇的に高速化。全100個の解が「完全な整数 1〜100」として表示され、画面上でも全解がPass（緑色）と判定されます。
+
+- **150次・200次ウィルキンソン多項式の検証方針**: **150次ウィルキンソン多項式のデバッグ・収束確認を完了した後に、200次ウィルキンソン多項式の検証と収束改善へ段階的に進みます。**
+
+- 時間・反復回数・補正量は環境や実行ごとに変動します。最終補正量と残差・係数再構成誤差は数値指標であり、真の誤差や表示された桁の正しさを保証するものではありません。
 
 ---
 
-## 🌐 Official Page & Repository
+## 🎧 応用例: ハイレゾ対応オーディオ用デジタルチャンネルデバイダー
 
-- **Web App (Live Demo):** [MethodDka Live Demo](https://github.com/YoshiakiKoizumija142397/MethodDkaWindows11)
-- **GitHub Repository:** [MethodDka Repository](https://github.com/YoshiakiKoizumija142397/MethodDkaWindows11)
+本アプリの数値計算エンジンは、3WAYスピーカー **SONY SS-CS5** のネットワークをバイパスし、マルチアンプ駆動へ転用するFIRフィルター設計への応用例があります。出力桁数や残差は正しい有効桁数・誤差の保証ではないため、設計用途では独立した検証と実機での安全確認が必要です。
 
-## 📄 License & Developer Information
+---
 
-- **Developer:** Yoshiaki Koizumi (小泉嘉章)
-- **Version:** 180-Digit Version
-- **License:** [MIT License](https://github.com/YoshiakiKoizumija142397/MethodDkaWindows11)
+## 🧪 テスト手順
 
-```
+1. [MethodDka Live Demo](https://yoshiakikoizumija142397.github.io/MethodDka/) にアクセス。
+2. 重根テスト用係数（例: `1, 0, 2, 0, 1`）やウィルキンソン係数を「係数一括ペースト」欄へ貼り付けて「一括反映」をクリック。
+3. 「🚀 高精度数値計算開始！」ボタンを押下し、Proアナライザのログと計算結果を確認。
+4. Gemini解説を試す場合は、計算結果欄で自分のGemini APIキーを入力して解説を依頼します。依頼時に係数と計算結果がGoogleへ送信されます。
+
+---
+
+---
+
+# 📄 ソフトウェア開発要求仕様書 (SRS: Software Requirements Specification)
+
+**プロジェクト名**: MethodDka (v3.6.1)  
+**文書種別**: システム要件定義・設計仕様書（階層型マルチプレシジョン・収束判定基準明記版）
+
+## 1. 概要と開発目的
+
+本仕様書は、Webブラウザーおよびローカル環境で動作する高精度多項式数値解法システム *MethodDka* v3.6.1 の機能要件、非機能要件、およびアーキテクチャ設計を定義する。
+
+200次多項式（200次ウィルキンソン多項式等）において最大180桁形式の精度目標を達成するため、本システムは **前処理600桁（整数係数は `BigInt` 厳密演算）→ DKA法 500桁内部演算 → 最大180桁形式出力** とする3段階の階層型マルチプレシジョン設計を採用する。上流の前処理フェーズに高い桁数を確保することで、ユン分解やGCD・多項式除算の丸め誤差が後工程のDKAソルバーへ混入するのを防ぐ。
+
+あわせて、反復収束の判定閾値（$\epsilon_{\text{conv}} = 10^{-220}$）、停滞検知（Stagnation Detection）による早期離脱条件、および事後の残差 Pass 基準（$\le 10^{-180}$）を明確に定義し、実装とベンチマーク検証の基準を統一する。検証は段階的に進め、**150次ウィルキンソン多項式のデバッグ・収束確認を完了した後に、200次ウィルキンソン多項式の検証と収束改善へ進む**。
+
+> **注記**: 表示桁数（最大180桁形式出力等）、正規化残差、最終補正量、および係数再構成誤差は数値指標であり、真の誤差や正確な有効桁数を保証・証明するものではありません。20次ウィルキンソン多項式の既知根とのベンチマーク照合では、検証した実行で実部が約247〜258桁一致しましたが、この結果は当該テストに限った確認です。
+
+## 2. システムアーキテクチャ ＆ 階層型マルチプレシジョン設計
+
+本システムは、上流から下流へ精度が段階的に降りる階層型マルチプレシジョンパイプラインを採用する。
+
+1. **前処理フェーズ（Pre-processing Pipeline / 最上位精度層）**
+   - **演算精度**: 整数係数は **BigInt 厳密演算**、非整数係数は **600桁固定精度**（DKAの500桁を上回る桁数・十分なガード桁を確保）
+   - **閾値仕様**: 整数係数は厳密割り切れ性（剰余0）、非整数係数は600桁精度に見合った厳格な許容誤差 $\epsilon_{\text{pre}}$（例: $10^{-250}$）を適用
+   - **主要機能**:
+     - 整数係数は `BigInt` 擬似剰余GCDと厳密多項式除算によるユンの平方無因子分解
+     - 非整数係数は600桁精度での微分多項式生成（`derivativePoly`）、ユークリッド互除法（`polyGCD`）、動的トラッキング型多項式長除法（`polyDivide`）によるユン分解
+     - 重複度 $k$ 別の平方無因子因子 $Q_k(x)$ の抽出と、除算余り・平方無因子性・重み付き再構成次数の検証
+
+2. **後工程ソルバーフェーズ（DKA Engine Pipeline / 500桁精度層）**
+   - **演算精度**: `Decimal.js` による **500桁内部演算**（出力は最大180桁形式；ガード桁を確保して数値安定性を維持）
+   - **収束判定閾値**: スケール空間における個別根の補正量 $|\Delta y_i| \le \mathbf{10^{-220}}$（$\epsilon_{\text{conv}} = 10^{-220}$）を満たした根を「反復収束」とみなし、個別根ロック（Root-wise Convergence Locking）の対象とする。
+   - **停滞検知条件（Stagnation Detection / アーリー・エグジット）**: 補正量の減少率や変化量が停滞閾値に達し、連続監視ステップにわたって精度改善が頭打ちとなった場合、セーフティロック上限を待たずにループから早期離脱する。
+   - **主要機能**:
+     - 前処理で検証された各平方無因子因子 $Q_k(x)$ を順次DKA法へ渡し、計算結果を重複度 $k$ に従って展開・統合する。
+     - 未収束かつ非ロックの根に計算リソースを集中させ、セーフティロック（既定5,000回、設定可能範囲10〜50,000回）または早期離脱条件で制御する。
+     - 分解検証に失敗した場合は診断ログを出力し、元多項式をDKAエンジンへ引き渡す。
+
+## 3. 前処理モジュール詳細設計
+
+### 3.1 動的トラッキング型多項式長除法 (`polyDivide`)
+- 降順配列 `[a_n, ..., a_0]` において、次数差 `degA - degB` に基づき、除算の各ステップで正確に商の係数配列 `Q` の正しいインデックス位置へ係数を書き込む。
+- 途中で係数が 0 に収束するケースでも、配列の破綻を防ぐために `trimLeadingZeros` による動的トリミングを常時実行する。
+
+### 3.2 堅牢なユークリッド互除法 (`polyGCD`)
+- 非整数係数は600桁精度のもとで、割る数 $B_{\text{curr}}$ の次数が 0 になるか、または余りの最大絶対値が前処理閾値 $\epsilon_{\text{pre}}$ 以下に達するまでループを実行。
+- 整数係数は `BigInt` 擬似剰余列と厳密多項式除算を用い、丸め誤差による誤判定を排除。
+- 得られたGCDとユン分解の各因子について、平方無因子性と重み付き次数再構成を検証する。
+
+### 3.3 ユン分解の検証とフォールバック機構
+- 非整数係数は各多項式除算の余りが閾値以下であることを検証し、整数係数は厳密割り切れ性を検証する。全因子について平方無因子性と残余GCDが定数であることを確認する。
+- 重み付き再構成次数の恒等式 $\sum_k k \cdot \deg(Q_k) = \deg(P)$ を検証する。
+- 検証に失敗した場合は診断ログを表示し、元多項式をDKAエンジンへ引き渡す。混在重根を次数比で拒否しない。
+
+## 4. 収束・残差評価およびユーザーインターフェース (UI) 要件
+
+- **残差 Pass 判定基準**: 各根の正規化残差（後退誤差）および係数再構成残差を算出し、**残差 $\le 10^{-180}$ を満たす根は厳格な精度要件をクリアしたものとして「Pass（緑色）」でハイライト表示する**。反復数やセーフティロック到達の有無にかかわらず、残差基準を満たす根は緑色 Pass として扱う（数値指標であり、真の誤差や正確な有効桁数の保証ではない）。
+- **表示フォーマット基準**: 実部は有効数字180桁、虚部は $10^{-180}$ の単位で四捨五入して表示する（最大180桁形式出力）。
+- **Pro デバッグアナライザ**: 内部処理の各ステップ（入力、微分、GCD、縮約式、余り、重複度、収束・停滞状況）を構造化テキストとして画面上にトグル表示。
+- **リアルタイム進捗パネル**: 反復ループ回数、経過時間、進捗率プログレスバーを動的描画。
+- **多言語対応**: 日本語および英語の瞬時切替機能。
+
+---
+
+## 🌐 公式ページ ＆ リポジトリ
+
+- **Web アプリ (Live Demo):** [MethodDka Live Demo](https://yoshiakikoizumija142397.github.io/MethodDka/)
+- **GitHub リポジトリ:** [MethodDka Repository](https://github.com/YoshiakiKoizumija142397/MethodDka)
+
+---
+
+## 📜 ライセンス ＆ 開発者情報
+
+- **開発者**: 小泉嘉章 (Yoshiaki Koizumi)
+- **バージョン**: v3.6.1
+- **ライセンス**: MIT License

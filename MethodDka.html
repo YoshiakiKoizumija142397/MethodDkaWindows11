@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title id="pageTitle">MethodDka v3.6.0 (260桁内部演算・最大180桁形式出力)</title>
+<title id="pageTitle">MethodDka v3.6.1 (前処理600桁/BigInt・DKA 500桁内部演算・最大180桁形式出力)</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/decimal.js/10.4.3/decimal.min.js"></script>
 <style>
 body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 15px; background-color: #f8f9fa; color: #333; }
@@ -65,10 +65,10 @@ button.auto-btn { background-color: #1a73e8; width: 100%; padding: 12px; font-si
 </div>
 
 <div class="container">
-    <h1 id="mainTitle">MethodDka v3.6.0 (260桁内部演算・最大180桁形式出力) <span class="pro-badge">PRO EXTENSION</span></h1>
+    <h1 id="mainTitle">MethodDka v3.6.1 (前処理600桁/BigInt・DKA 500桁内部演算・最大180桁形式出力) <span class="pro-badge">PRO EXTENSION</span></h1>
 
     <div class="info-box" id="infoOverview">
-        <strong>概要:</strong> DKA法と Decimal.js による <strong>260桁内部演算・最大180桁形式出力</strong>（出力桁数は正しい有効桁数の保証ではありません。残差・収束判定も数値検査であり、誤差や正しさの証明ではありません）。整数係数はBigIntで厳密に、それ以外は320桁精度でユン平方無因子分解を行う重複度別前処理と、アーリー・エグジット（停滞検知・個別ロック）による超高速化付きです。
+        <strong>概要:</strong> 階層型マルチプレシジョン設計により、前処理（ユン平方無因子分解）を <strong>600桁精度</strong>（整数係数は <strong>BigInt 厳密演算</strong>）、後工程の DKA 法を Decimal.js による <strong>500桁内部演算</strong>、出力表示を <strong>最大180桁形式</strong>（実部は有効数字180桁、虚部は10^-180の単位で四捨五入）で行います（出力桁数は正しい有効桁数の保証ではありません。残差・収束判定も数値検査であり、誤差や正しさの証明ではありません）。個別根収束ロック（ε=1e-220）と停滞検知によるアーリー・エグジット制御付きです。
     </div>
 
     <div class="input-row">
@@ -108,15 +108,19 @@ button.auto-btn { background-color: #1a73e8; width: 100%; padding: 12px; font-si
     <button class="auto-btn" onclick="startCalculationAsync()" id="btnStart">🚀 高精度数値計算開始！</button>
 
     <div id="debugPanel" class="debug-box" style="display: none;">
-        <strong style="color: #61afef;">🔍 内部処理アナライザ (Pro Debug Mode):</strong><br>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <strong id="debugPanelTitle" style="color: #61afef;">🔍 内部処理アナライザ (Pro Debug Mode):</strong>
+            <button type="button" id="debugToggleBtn" onclick="toggleDebugContent()" style="margin: 0; padding: 2px 8px; font-size: 0.75rem; background: #3e4451; color: #abb2bf;">非表示</button>
+        </div>
         <div id="debugContent"></div>
     </div>
 
     <div id="statusPanel" class="status-panel" style="display: none;">
-        <div id="statusPhase" style="font-weight: bold; color: #1a73e8;">モード: 200桁高精度反復計算中</div>
+        <div id="statusPhase" style="font-weight: bold; color: #1a73e8;">モード: 500桁高精度反復計算中</div>
         <div id="statusLoop">Loop: 0 / 5000</div>
         <div id="statusTime">経過時間: 00:00:00</div>
         <div id="statusConvergence">進捗率: 0.0%</div>
+        <div id="statusMaxDelta">最大誤差半径: —</div>
         <div id="statusResidual"></div>
         <div id="statusPolynomialCheck"></div>
         <div class="progress-bar-bg">
@@ -149,15 +153,18 @@ let currentLang = 'ja';
 
 const translations = {
     ja: {
-        pageTitle: "MethodDka v3.6.0 (260桁内部演算・最大180桁形式出力)",
+        pageTitle: "MethodDka v3.6.1 (前処理600桁/BigInt・DKA 500桁内部演算・最大180桁形式出力)",
         navHome: "🏠 トップ",
         navCalc: "🧮 計算",
         navHelp: "📖 ヘルプ",
         navPrivacy: "🔒 プライバシー",
         counterLabel: "👀 訪問数:",
         langBtn: "English",
-        mainTitle: "MethodDka v3.6.0 (260桁内部演算・最大180桁形式出力) <span class=\"pro-badge\">PRO EXTENSION</span>",
-        infoOverview: "<strong>概要:</strong> DKA法と Decimal.js による <strong>260桁内部演算・最大180桁形式出力</strong>（出力桁数は正しい有効桁数の保証ではありません。残差・収束判定も数値検査であり、誤差や正しさの証明ではありません）。整数係数はBigIntで厳密に、それ以外は320桁精度でユン平方無因子分解を行う重複度別前処理と、アーリー・エグジット（停滞検知・個別ロック）による超高速化付きです。",
+        mainTitle: "MethodDka v3.6.1 (前処理600桁/BigInt・DKA 500桁内部演算・最大180桁形式出力) <span class=\"pro-badge\">PRO EXTENSION</span>",
+        infoOverview: "<strong>概要:</strong> 階層型マルチプレシジョン設計により、前処理（ユン平方無因子分解）を <strong>600桁精度</strong>（整数係数は <strong>BigInt 厳密演算</strong>）、後工程の DKA 法を Decimal.js による <strong>500桁内部演算</strong>、出力表示を <strong>最大180桁形式</strong>（実部は有効数字180桁、虚部は10^-180の単位で四捨五入）で行います（出力桁数は正しい有効桁数の保証ではありません。残差・収束判定も数値検査であり、誤差や正しさの証明ではありません）。個別根収束ロック（ε=1e-220）と停滞検知によるアーリー・エグジット制御付きです。",
+        debugPanelTitle: "🔍 内部処理アナライザ (Pro Debug Mode):",
+        debugToggleShow: "表示",
+        debugToggleHide: "非表示",
         labelDegree: "最高次数 (n ≤ 1000):",
         labelMaxIter: "最大反復回数 (セーフティロック):",
         btnGen: "入力欄生成",
@@ -171,6 +178,7 @@ const translations = {
         statusTimePrefix: "経過時間: ",
         statusProgressPrefix: "進捗率: ",
         statusConvergencePrefix: "反復収束率: ",
+        statusMaxDeltaPrefix: "最大誤差半径 (Max Delta): ",
         statusResidualPrefix: "正規化残差チェック (後退誤差 ≤ 1e-180): ",
         statusPolynomialPrefix: "多項式係数再構成チェック (≤ 1e-180): ",
         statusChecksPending: "検査結果は計算完了後に表示されます",
@@ -218,15 +226,18 @@ const translations = {
         calculationErrorPrefix: "計算エラー: "
     },
     en: {
-        pageTitle: "MethodDka v3.6.0 (260-Digit Arithmetic, Up to 180-Digit Output)",
+        pageTitle: "MethodDka v3.6.1 (600-Digit/BigInt Preproc, 500-Digit DKA, Up to 180-Digit Output)",
         navHome: "🏠 Home",
         navCalc: "🧮 Calc",
         navHelp: "📖 Help",
         navPrivacy: "🔒 Privacy",
         counterLabel: "👀 Visits:",
         langBtn: "日本語",
-        mainTitle: "MethodDka v3.6.0 (260-Digit Arithmetic, Up to 180-Digit Output) <span class=\"pro-badge\">PRO EXTENSION</span>",
-        infoOverview: "<strong>Overview:</strong> Solves polynomials using DKA with <strong>260-digit internal arithmetic and output formatted to at most 180 digits</strong>. The output length does not guarantee correct significant digits; residuals and convergence are numerical checks, not proofs of error or correctness. Yun square-free preprocessing groups by multiplicity (exact BigInt arithmetic for integer coefficients; 320-digit decimal arithmetic otherwise). Accelerated with Early Exit (stagnation detection & individual locking).",
+        mainTitle: "MethodDka v3.6.1 (600-Digit/BigInt Preproc, 500-Digit DKA, Up to 180-Digit Output) <span class=\"pro-badge\">PRO EXTENSION</span>",
+        infoOverview: "<strong>Overview:</strong> Uses a hierarchical multi-precision pipeline: <strong>600-digit preprocessing</strong> (exact <strong>BigInt</strong> arithmetic for integer coefficients) for Yun square-free decomposition, <strong>500-digit internal DKA arithmetic</strong> with Decimal.js, and <strong>output formatted to at most 180 digits</strong> (real part to 180 significant digits; imaginary part rounded to 10^-180). Output length does not guarantee correct significant digits; residuals and convergence are numerical checks, not proofs. Accelerated with root-wise convergence locking (ε=1e-220) and stagnation-detection early exit.",
+        debugPanelTitle: "🔍 Internal Processing Analyzer (Pro Debug Mode):",
+        debugToggleShow: "Show",
+        debugToggleHide: "Hide",
         labelDegree: "Max Degree (n ≤ 1000):",
         labelMaxIter: "Max Iterations (Safety Lock):",
         btnGen: "Generate Inputs",
@@ -240,6 +251,7 @@ const translations = {
         statusTimePrefix: "Elapsed Time: ",
         statusProgressPrefix: "Progress: ",
         statusConvergencePrefix: "Iteration convergence: ",
+        statusMaxDeltaPrefix: "Max Error Radius (Max Delta): ",
         statusResidualPrefix: "Normalized residual check (backward error ≤ 1e-180): ",
         statusPolynomialPrefix: "Polynomial coefficient reconstruction (≤ 1e-180): ",
         statusChecksPending: "Checks will be shown when the calculation finishes.",
@@ -314,9 +326,37 @@ function clearInputError() {
 
 let latestAnalysisContext = null;
 let latestDisplayContext = null;
+let latestStatusContext = null;
 let analysisRequestId = 0;
 let isCalculating = false;
 let inputErrorKey = null;
+
+function renderCompletedStatus(state) {
+    const t = translations[currentLang];
+    const convergence = (state.convergedCount / state.originalDegree) * 100;
+    document.getElementById('statusLoop').innerText =
+        `${t.statusLoopTotalPrefix}: ${state.totalIterations} | ${state.convergedCount}/${state.originalDegree}`;
+    document.getElementById('statusPhase').innerText = state.convergedCount !== state.originalDegree
+        ? `${t.statusIncomplete} (${state.originalDegree - state.convergedCount})`
+        : state.residualPassCount === state.originalDegree && state.polynomialResidualPass
+            ? t.statusCompleted
+            : t.statusValidationFailed;
+    if (typeof state.elapsedSeconds === 'number') {
+        const hrs = String(Math.floor(state.elapsedSeconds / 3600)).padStart(2, '0');
+        const mins = String(Math.floor((state.elapsedSeconds % 3600) / 60)).padStart(2, '0');
+        const secs = String(state.elapsedSeconds % 60).padStart(2, '0');
+        document.getElementById('statusTime').innerText = `${t.statusTimePrefix}${hrs}:${mins}:${secs}`;
+    }
+    document.getElementById('statusConvergence').innerText =
+        `${t.statusConvergencePrefix}${convergence.toFixed(1)}% (${state.convergedCount}/${state.originalDegree})`;
+    document.getElementById('statusMaxDelta').innerText =
+        `${t.statusMaxDeltaPrefix}${state.maxCorrectionStr}${state.convergedCount === state.originalDegree ? " ✓" : " ⚠"}`;
+    document.getElementById('statusResidual').innerText =
+        `${t.statusResidualPrefix}${state.residualPassCount}/${state.originalDegree}`;
+    document.getElementById('statusPolynomialCheck').innerText =
+        `${t.statusPolynomialPrefix}${formatResidual(state.polynomialResidual, t)}${state.polynomialResidualPass ? " ✓" : " ⚠"}`;
+    document.getElementById('progressBar').style.width = `${convergence}%`;
+}
 
 function toggleLanguage() {
     currentLang = currentLang === 'ja' ? 'en' : 'ja';
@@ -338,6 +378,13 @@ function applyTranslations() {
     document.getElementById('mainTitle').innerHTML = t.mainTitle;
     document.getElementById('infoOverview').innerHTML = t.infoOverview;
     document.getElementById('infoGenerator').innerHTML = t.infoGenerator;
+    document.getElementById('debugPanelTitle').innerText = t.debugPanelTitle;
+    const debugContentElem = document.getElementById('debugContent');
+    if (debugContentElem) {
+        debugContentElem.innerHTML = debugLogs.map(entry => entry[currentLang]).join('<br>');
+        const isHidden = debugContentElem.style.display === 'none';
+        document.getElementById('debugToggleBtn').innerText = isHidden ? t.debugToggleShow : t.debugToggleHide;
+    }
 
     document.getElementById('labelDegree').innerText = t.labelDegree;
     document.getElementById('labelMaxIter').innerText = t.labelMaxIter;
@@ -374,6 +421,9 @@ function applyTranslations() {
             latestDisplayContext.residualTolerance
         );
     }
+    if (latestStatusContext) {
+        renderCompletedStatus(latestStatusContext);
+    }
 }
 
 function c_add(a, b) { return { re: a.re.add(b.re), im: a.im.add(b.im) }; }
@@ -400,6 +450,9 @@ function evalPoly(A, z) {
 }
 
 function normalizedResidual(coefficients, real, imaginary) {
+    if (!coefficients || coefficients.length === 0 || coefficients.every(c => new Decimal(c).isZero())) {
+        throw new Error("Cannot compute normalized residual for a zero polynomial");
+    }
     const z = { re: real, im: imaginary };
     const zMagnitude = c_abs(z);
     let value = { re: new Decimal(coefficients[0]), im: new Decimal(0) };
@@ -412,7 +465,7 @@ function normalizedResidual(coefficients, real, imaginary) {
     }
 
     if (denominator.isZero()) {
-        throw new Error("Cannot compute normalized residual for a zero polynomial");
+        return new Decimal(0);
     }
     return c_abs(value).div(denominator);
 }
@@ -491,10 +544,25 @@ function estimateRootScale(monicCoeffs) {
 }
 
 let debugLogs = [];
-function logDebug(msg) {
-    debugLogs.push(msg);
+function escapeHtml(text) {
+    return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+}
+function toggleDebugContent() {
+    const t = translations[currentLang];
     const elem = document.getElementById('debugContent');
-    if (elem) elem.innerHTML = debugLogs.join('<br>');
+    const btn = document.getElementById('debugToggleBtn');
+    if (!elem || !btn) return;
+    const hidden = elem.style.display === 'none';
+    elem.style.display = hidden ? 'block' : 'none';
+    btn.innerText = hidden ? t.debugToggleHide : t.debugToggleShow;
+}
+function logDebug(msgJa, msgEn = msgJa) {
+    debugLogs.push({ ja: escapeHtml(msgJa), en: escapeHtml(msgEn) });
+    const elem = document.getElementById('debugContent');
+    if (elem) elem.innerHTML = debugLogs.map(entry => entry[currentLang]).join('<br>');
 }
 function polyToString(poly) {
     const deg = poly.length - 1;
@@ -569,6 +637,9 @@ function normalizePoly(poly, eps) {
 function polyGCD(A_in, B_in, eps) {
     let A_curr = normalizePoly(A_in, eps);
     let B_curr = normalizePoly(B_in, eps);
+    if (B_curr.length === 1 && B_curr[0].abs().lte(eps)) {
+        return A_curr;
+    }
     const maxIter = Math.max(A_curr.length, B_curr.length) + 1;
     let iter = 0;
 
@@ -730,91 +801,152 @@ function preprocessSquareFree(polyCoeffs, eps) {
 
     const P = normalizePoly(polyCoeffs, eps);
     const origDeg = getPolyDegree(P, eps);
-    logDebug(`▶ 入力 P(x) [次数 ${origDeg}]: ${polyToString(P)}`);
+    logDebug(
+        `▶ 入力 P(x) [次数 ${origDeg}]: ${polyToString(P)}`,
+        `▶ Input P(x) [Degree ${origDeg}]: ${polyToString(P)}`
+    );
 
     if (origDeg <= 1) {
-        logDebug(`➔ 次数が1以下のため前処理をスキップ`);
+        logDebug(
+            `➔ 次数が1以下のため前処理をスキップ`,
+            `➔ Degree <= 1: skipping square-free preprocessing`
+        );
         return { factors: [{ poly: P, multiplicity: 1 }], hasMultiplicity: false };
     }
 
     try {
         const integerCoefficients = polyCoeffs.map(coefficient => {
+            if (!coefficient.isFinite() || !coefficient.isInteger()) return null;
             const text = coefficient.toFixed();
             return /^[+-]?\d+$/.test(text) ? BigInt(text) : null;
         });
         if (integerCoefficients.every(coefficient => coefficient !== null)) {
+            logDebug(
+                `▶ 整数係数を検出: BigInt 厳密ユン平方無因子分解を実行`,
+                `▶ Integer coefficients detected: running exact BigInt Yun square-free decomposition`
+            );
             const factors = yunDecomposeIntegerPoly(integerCoefficients);
             factors.forEach(factor => {
                 const factorDegree = factor.poly.length - 1;
-                logDebug(`▶ 平方無因子群 Q_${factor.multiplicity}(x) [重複度 ${factor.multiplicity}, 次数 ${factorDegree}]: ${polyToString(factor.poly)}`);
+                logDebug(
+                    `▶ 平方無因子群 Q_${factor.multiplicity}(x) [重複度 ${factor.multiplicity}, 次数 ${factorDegree}]: ${polyToString(factor.poly)}`,
+                    `▶ Square-free factor Q_${factor.multiplicity}(x) [Multiplicity ${factor.multiplicity}, Degree ${factorDegree}]: ${polyToString(factor.poly)}`
+                );
             });
             const hasMultiplicity = factors.some(factor => factor.multiplicity > 1);
             const decomposedDegree = factors.reduce(
                 (sum, factor) => sum + (factor.poly.length - 1) * factor.multiplicity,
                 0
             );
-            logDebug(`✅ ユンの厳密整数平方無因子分解成功: ${factors.length} 群、次数検証 ${decomposedDegree}/${origDeg}`);
+            logDebug(
+                `✅ ユンの厳密整数平方無因子分解成功: ${factors.length} 群、次数検証 ${decomposedDegree}/${origDeg}`,
+                `✅ Exact BigInt Yun decomposition succeeded: ${factors.length} group(s), degree check ${decomposedDegree}/${origDeg}`
+            );
             return { factors, hasMultiplicity };
         }
 
-        const preprocessingScale = estimateRootScale(P.map(coefficient => coefficient.div(P[0])));
-        let preprocessingScalePower = new Decimal(1);
-        const scaledP = P.map((coefficient, index) => {
-            if (index > 0) preprocessingScalePower = preprocessingScalePower.mul(preprocessingScale);
-            return coefficient.div(preprocessingScalePower);
-        });
-        logDebug(`▶ 数値前処理変数スケール: x = ${preprocessingScale.toExponential(6)} × y`);
-
-        const dP = derivativePoly(scaledP, eps);
-        logDebug(`▶ 微分 P_s'(y) [次数 ${getPolyDegree(dP, eps)}]: ${polyToString(dP)}`);
-
-        let c = polyGCD(scaledP, dP, eps);
-        let w = divideExactly(scaledP, c, eps, "P_s / gcd(P_s, P_s')");
+        logDebug(
+            `▶ 非整数係数: 600桁精度 (ε_pre = ${eps.toExponential(0)}) によるユン平方無因子分解を実行`,
+            `▶ Non-integer coefficients: running 600-digit Yun square-free decomposition (ε_pre = ${eps.toExponential(0)})`
+        );
         const factors = [];
-        let multiplicity = 1;
-
-        while (getPolyDegree(w, eps) > 0) {
-            if (multiplicity > origDeg) {
-                throw new Error("Yun decomposition exceeded the input degree");
-            }
-
-            const y = polyGCD(w, c, eps);
-            const factor = divideExactly(w, y, eps, `Yun factor at multiplicity ${multiplicity}`);
-            const factorDegree = getPolyDegree(factor, eps);
-
-            if (factorDegree > 0) {
-                const factorGcd = polyGCD(factor, derivativePoly(factor, eps), eps);
-                if (getPolyDegree(factorGcd, eps) > 0) {
-                    throw new Error(`factor at multiplicity ${multiplicity} is not square-free`);
-                }
-                let factorScalePower = new Decimal(1);
-                const originalScaleFactor = factor.map((coefficient, index) => {
-                    if (index > 0) factorScalePower = factorScalePower.mul(preprocessingScale);
-                    return coefficient.mul(factorScalePower);
-                });
-                factors.push({ poly: originalScaleFactor, multiplicity });
-                logDebug(`▶ 平方無因子群 Q_${multiplicity}(x) [重複度 ${multiplicity}, 次数 ${factorDegree}]: ${polyToString(originalScaleFactor)}`);
-            }
-
-            w = y;
-            c = divideExactly(c, y, eps, `Yun residual GCD at multiplicity ${multiplicity}`);
-            multiplicity++;
+        let zeroMultiplicity = 0;
+        let nonZeroTailLength = P.length;
+        while (nonZeroTailLength > 1 && P[nonZeroTailLength - 1].isZero()) {
+            nonZeroTailLength--;
+            zeroMultiplicity++;
+        }
+        const activeP = zeroMultiplicity > 0 ? P.slice(0, nonZeroTailLength) : P;
+        const activeDeg = getPolyDegree(activeP, eps);
+        if (zeroMultiplicity > 0) {
+            factors.push({
+                poly: [new Decimal(1), new Decimal(0)],
+                multiplicity: zeroMultiplicity
+            });
+            logDebug(
+                `▶ 平方無因子群 Q_${zeroMultiplicity}(x) [重複度 ${zeroMultiplicity}, 次数 1]: [x^1: 1.0000, x^0: 0.0000] (定数項ゼロ分離)`,
+                `▶ Square-free factor Q_${zeroMultiplicity}(x) [Multiplicity ${zeroMultiplicity}, Degree 1]: [x^1: 1.0000, x^0: 0.0000] (zero-root separated)`
+            );
         }
 
-        const residualDegree = getPolyDegree(c, eps);
+        if (activeDeg > 0) {
+            const preprocessingScale = estimateRootScale(activeP.map(coefficient => coefficient.div(activeP[0])));
+            let preprocessingScalePower = new Decimal(1);
+            const scaledP = activeP.map((coefficient, index) => {
+                if (index > 0) preprocessingScalePower = preprocessingScalePower.mul(preprocessingScale);
+                return coefficient.div(preprocessingScalePower);
+            });
+            logDebug(
+                `▶ 数値前処理変数スケール: x = ${preprocessingScale.toExponential(6)} × y`,
+                `▶ Preprocessing variable scale: x = ${preprocessingScale.toExponential(6)} × y`
+            );
+
+            const dP = derivativePoly(scaledP, eps);
+            logDebug(
+                `▶ 微分 P_s'(y) [次数 ${getPolyDegree(dP, eps)}]: ${polyToString(dP)}`,
+                `▶ Derivative P_s'(y) [Degree ${getPolyDegree(dP, eps)}]: ${polyToString(dP)}`
+            );
+
+            let c = polyGCD(scaledP, dP, eps);
+            let w = divideExactly(scaledP, c, eps, "P_s / gcd(P_s, P_s')");
+            let multiplicity = 1;
+
+            while (getPolyDegree(w, eps) > 0) {
+                if (multiplicity > activeDeg) {
+                    throw new Error("Yun decomposition exceeded the input degree");
+                }
+
+                const y = polyGCD(w, c, eps);
+                const factor = divideExactly(w, y, eps, `Yun factor at multiplicity ${multiplicity}`);
+                const factorDegree = getPolyDegree(factor, eps);
+
+                if (factorDegree > 0) {
+                    const factorGcd = polyGCD(factor, derivativePoly(factor, eps), eps);
+                    if (getPolyDegree(factorGcd, eps) > 0) {
+                        throw new Error(`factor at multiplicity ${multiplicity} is not square-free`);
+                    }
+                    let factorScalePower = new Decimal(1);
+                    const originalScaleFactor = factor.map((coefficient, index) => {
+                        if (index > 0) factorScalePower = factorScalePower.mul(preprocessingScale);
+                        return coefficient.mul(factorScalePower);
+                    });
+                    factors.push({ poly: originalScaleFactor, multiplicity });
+                    logDebug(
+                        `▶ 平方無因子群 Q_${multiplicity}(x) [重複度 ${multiplicity}, 次数 ${factorDegree}]: ${polyToString(originalScaleFactor)}`,
+                        `▶ Square-free factor Q_${multiplicity}(x) [Multiplicity ${multiplicity}, Degree ${factorDegree}]: ${polyToString(originalScaleFactor)}`
+                    );
+                }
+
+                w = y;
+                c = divideExactly(c, y, eps, `Yun residual GCD at multiplicity ${multiplicity}`);
+                multiplicity++;
+            }
+
+            const residualDegree = getPolyDegree(c, eps);
+            if (residualDegree > 0) {
+                throw new Error(`Yun decomposition validation failed (residual degree ${residualDegree})`);
+            }
+        }
+
         const decomposedDegree = factors.reduce(
             (sum, factor) => sum + getPolyDegree(factor.poly, eps) * factor.multiplicity,
             0
         );
-        if (residualDegree > 0 || decomposedDegree !== origDeg || factors.length === 0) {
-            throw new Error(`Yun decomposition validation failed (residual degree ${residualDegree}, reconstructed degree ${decomposedDegree}/${origDeg})`);
+        if (decomposedDegree !== origDeg || factors.length === 0) {
+            throw new Error(`Yun decomposition validation failed (reconstructed degree ${decomposedDegree}/${origDeg})`);
         }
 
         const hasMultiplicity = factors.some(factor => factor.multiplicity > 1);
-        logDebug(`✅ ユンの平方無因子分解成功: ${factors.length} 群、次数検証 ${decomposedDegree}/${origDeg}`);
+        logDebug(
+            `✅ ユンの平方無因子分解成功: ${factors.length} 群、次数検証 ${decomposedDegree}/${origDeg}`,
+            `✅ Yun square-free decomposition succeeded: ${factors.length} group(s), degree check ${decomposedDegree}/${origDeg}`
+        );
         return { factors, hasMultiplicity };
     } catch (e) {
-        logDebug(`❌ ユン分解を検証できませんでした: ${e.message} ➔ 元多項式でDKAを実行`);
+        logDebug(
+            `❌ ユン分解を検証できませんでした: ${e.message} ➔ 元多項式でDKAを実行`,
+            `❌ Yun decomposition validation failed: ${e.message} ➔ falling back to original polynomial`
+        );
         return {
             factors: [{ poly: P, multiplicity: 1 }],
             hasMultiplicity: false
@@ -888,6 +1020,7 @@ function reportCalculationError(error) {
     const detail = error instanceof Error ? error.message : String(error);
     const message = `${translations[currentLang].calculationErrorPrefix}${detail}`;
     document.getElementById('statusPhase').innerText = message;
+    document.getElementById('statusMaxDelta').innerText = '';
     document.getElementById('statusResidual').innerText = '';
     document.getElementById('statusPolynomialCheck').innerText = '';
     document.getElementById('resultOutput').textContent = message;
@@ -912,7 +1045,7 @@ function startCalculationAsync() {
         return;
     }
 
-    const rawCoeffs320 = [];
+    const rawCoeffs = [];
     try {
         for (let i = requestedDegree; i >= 0; i--) {
             const elem = document.getElementById(`coeff_${i}`);
@@ -926,7 +1059,7 @@ function startCalculationAsync() {
                 showInputError('invalidCoefficient');
                 return;
             }
-            rawCoeffs320.push(coefficient);
+            rawCoeffs.push(coefficient);
         }
     } catch (error) {
         showInputError('invalidCoefficient');
@@ -939,6 +1072,7 @@ function startCalculationAsync() {
     analysisRequestId++;
     latestAnalysisContext = null;
     latestDisplayContext = null;
+    latestStatusContext = null;
     document.getElementById('aiAnalyzeButton').disabled = true;
     document.getElementById('aiAnalysisStatus').innerText = '';
     document.getElementById('aiAnalysisOutput').innerText = '';
@@ -948,21 +1082,22 @@ function startCalculationAsync() {
     document.getElementById('statusLoop').innerText = `${t.statusLoopPrefix}: 0 / ${maxIterations}`;
     document.getElementById('statusTime').innerText = `${t.statusTimePrefix}00:00:00`;
     document.getElementById('statusConvergence').innerText = `${t.statusConvergencePrefix}0.0% (0/${requestedDegree})`;
+    document.getElementById('statusMaxDelta').innerText = `${t.statusMaxDeltaPrefix}—`;
     document.getElementById('statusResidual').innerText = t.statusChecksPending;
     document.getElementById('statusPolynomialCheck').innerText = t.statusChecksPending;
     document.getElementById('progressBar').style.width = '0%';
     document.getElementById('resultOutput').textContent = t.calculatingText;
 
-    Decimal.set({ precision: 320 });
-    const PRE_EPS = new Decimal("1e-220");
+    Decimal.set({ precision: 600 });
+    const PRE_EPS = new Decimal("1e-250");
     let gcdResult;
     try {
-        gcdResult = preprocessSquareFree(rawCoeffs320, PRE_EPS);
+        gcdResult = preprocessSquareFree(rawCoeffs, PRE_EPS);
     } catch (error) {
         reportCalculationError(error);
         return;
     }
-    const originalCoefficients = normalizePoly(rawCoeffs320, PRE_EPS);
+    const originalCoefficients = normalizePoly(rawCoeffs, PRE_EPS);
     const originalDegree = getPolyDegree(originalCoefficients, PRE_EPS);
     if (originalDegree < 1) {
         isCalculating = false;
@@ -972,14 +1107,14 @@ function startCalculationAsync() {
         document.getElementById('statusPhase').innerText = t.invalidPolynomial;
         document.getElementById('statusLoop').innerText = '';
         document.getElementById('statusConvergence').innerText = '';
+        document.getElementById('statusMaxDelta').innerText = '';
         document.getElementById('statusResidual').innerText = '';
         document.getElementById('statusPolynomialCheck').innerText = '';
         document.getElementById('progressBar').style.width = '0%';
         return;
     }
 
-    const OUTPUT_DIGITS = 200;
-    Decimal.set({ precision: OUTPUT_DIGITS + 60 });
+    Decimal.set({ precision: 500 });
     const EPS = new Decimal("1e-220");
     const RESIDUAL_TOLERANCE = new Decimal("1e-180");
     const MAX_ITER = maxIterations;
@@ -1002,40 +1137,73 @@ function startCalculationAsync() {
     const factors = gcdResult.factors;
 
     function solveFactor(factorIndex) {
+        t = translations[currentLang];
         if (factorIndex >= factors.length) {
             clearInterval(timerInterval);
+            const elapsedSeconds = Math.floor((Date.now() - startTime) / 1000);
             const checks = displayResults(
                 results,
                 gcdResult.hasMultiplicity,
-                rawCoeffs320.map(c => c.toString()),
+                rawCoeffs.map(c => c.toString()),
                 originalDegree,
                 RESIDUAL_TOLERANCE
             );
-            const convergence = (checks.convergedCount / originalDegree) * 100;
-            document.getElementById('statusLoop').innerText =
-                `${t.statusLoopTotalPrefix}: ${totalIterations} | ${checks.convergedCount}/${originalDegree}`;
-            document.getElementById('statusPhase').innerText = checks.convergedCount !== originalDegree
-                ? `${t.statusIncomplete} (${originalDegree - checks.convergedCount})`
-                : checks.residualPassCount === originalDegree && checks.polynomialResidualPass
-                    ? t.statusCompleted
-                    : t.statusValidationFailed;
-            document.getElementById('statusConvergence').innerText =
-                `${t.statusConvergencePrefix}${convergence.toFixed(1)}% (${checks.convergedCount}/${originalDegree})`;
-            document.getElementById('statusResidual').innerText =
-                `${t.statusResidualPrefix}${checks.residualPassCount}/${originalDegree}`;
-            document.getElementById('statusPolynomialCheck').innerText =
-                `${t.statusPolynomialPrefix}${formatResidual(checks.polynomialResidual, t)}${checks.polynomialResidualPass ? " ✓" : " ⚠"}`;
-            document.getElementById('progressBar').style.width = `${convergence}%`;
+            latestStatusContext = {
+                totalIterations,
+                convergedCount: checks.convergedCount,
+                originalDegree,
+                residualPassCount: checks.residualPassCount,
+                polynomialResidual: checks.polynomialResidual,
+                polynomialResidualPass: checks.polynomialResidualPass,
+                maxCorrectionStr: checks.maxCorrectionStr,
+                elapsedSeconds
+            };
+            renderCompletedStatus(latestStatusContext);
             isCalculating = false;
             document.getElementById('btnStart').disabled = false;
             return;
         }
 
-        t = translations[currentLang];
         const factorData = factors[factorIndex];
-        const activeCoeffs = factorData.poly.map(c => new Decimal(c.toString()));
-        const n = activeCoeffs.length - 1;
+        let activeCoeffs = factorData.poly.map(c => new Decimal(c.toString()));
         const multiplicity = factorData.multiplicity;
+
+        let zeroRootCount = 0;
+        while (activeCoeffs.length > 1 && activeCoeffs[activeCoeffs.length - 1].isZero()) {
+            activeCoeffs.pop();
+            zeroRootCount++;
+            for (let copy = 0; copy < multiplicity; copy++) {
+                results.push({
+                    id: nextRootId++,
+                    reStr: "0",
+                    imStr: "0",
+                    correctionStr: "0.0000e+0",
+                    finalCorrectionVal: new Decimal(0),
+                    iterations: 0,
+                    multiplicity,
+                    statusClass: "err-ok"
+                });
+            }
+        }
+        convergedDegree += zeroRootCount * multiplicity;
+
+        const n = activeCoeffs.length - 1;
+        if (n <= 0) {
+            const convergence = (convergedDegree / originalDegree) * 100;
+            document.getElementById('statusLoop').innerText =
+                `${t.statusFactorPrefix} ${factorIndex + 1} / ${factors.length} | ${t.statusLoopPrefix}: 0 / ${MAX_ITER}`;
+            document.getElementById('statusConvergence').innerText =
+                `${t.statusConvergencePrefix}${convergence.toFixed(1)}% (${convergedDegree}/${originalDegree})`;
+            document.getElementById('progressBar').style.width = `${convergence}%`;
+            setTimeout(() => {
+                try {
+                    solveFactor(factorIndex + 1);
+                } catch (error) {
+                    reportCalculationError(error);
+                }
+            }, 0);
+            return;
+        }
         const A = activeCoeffs.map(c => ({ re: c, im: new Decimal(0) }));
         const lead = A[0];
         for (let i = 0; i <= n; i++) { A[i] = c_div(A[i], lead); }
@@ -1049,31 +1217,37 @@ function startCalculationAsync() {
                 im: coefficient.im.div(scalePower)
             };
         });
-        logDebug(`▶ DKA変数スケール: x = ${rootScale.toExponential(6)} × y (Fujiwara上界ベース)`);
+        logDebug(
+            `▶ DKA変数スケール (500桁, 因子 ${factorIndex + 1}/${factors.length}): x = ${rootScale.toExponential(6)} × y (Fujiwara上界ベース)`,
+            `▶ DKA variable scale (500-digit, factor ${factorIndex + 1}/${factors.length}): x = ${rootScale.toExponential(6)} × y (Fujiwara bound)`
+        );
 
         document.getElementById('statusPhase').innerText = gcdResult.hasMultiplicity
             ? `${t.statusPhaseGcd} (${factorIndex + 1}/${factors.length}, ${t.multiplicityText}: ${multiplicity})`
             : t.statusPhaseNormal;
 
         const z = [];
-        const R = new Decimal("1.5");
-        const pi = Decimal.acos(-1);
+        const prevInitPrecision = Decimal.precision;
+        Decimal.set({ precision: Math.min(prevInitPrecision, 260) });
+        try {
+            const R = new Decimal("1.5");
+            const pi = Decimal.acos(-1);
 
-        for (let k = 0; k < n; k++) {
-            const angle = new Decimal(2).mul(pi).mul(k).div(n)
-                .add(new Decimal(3).div(new Decimal(4).mul(n)));
-            z.push({
-                re: R.mul(Decimal.cos(angle)),
-                im: R.mul(Decimal.sin(angle))
-            });
+            for (let k = 0; k < n; k++) {
+                const angle = new Decimal(2).mul(pi).mul(k).div(n)
+                    .add(new Decimal(3).div(new Decimal(4).mul(n)));
+                z.push({
+                    re: R.mul(Decimal.cos(angle)),
+                    im: R.mul(Decimal.sin(angle))
+                });
+            }
+        } finally {
+            Decimal.set({ precision: prevInitPrecision });
         }
 
-        // ============================================================
-        // 【v3.6.0 超高速化コア】個別ロック・停滞検知・タイムスライス実行
-        // ============================================================
-        const STRICT_TOLERANCE_SQ = EPS.mul(EPS); // 1e-220 の2乗 (1e-440)
-        const STAGNATION_BASE_SQ = new Decimal("1e-180").pow(2); // 停滞判定開始ライン (1e-360)
-        const STAGNATION_RATIO_SQ = new Decimal("0.99").pow(2); // 減少率閾値の2乗 (約0.9801)
+        const STRICT_TOLERANCE_SQ = EPS.mul(EPS);
+        const STAGNATION_BASE_SQ = new Decimal("1e-180").pow(2);
+        const STAGNATION_RATIO_SQ = new Decimal("0.99").pow(2);
         const HISTORY_SIZE = 3;
 
         const polyRe = scaledA.map(c => c.re);
@@ -1083,12 +1257,13 @@ function startCalculationAsync() {
         const nextZRe = new Array(n);
         const nextZIm = new Array(n);
         
-        // --- v3.6.0 新機能: アーリー・エグジット用配列 ---
         const converged = new Array(n).fill(false);
+        const stagnated = new Array(n).fill(false);
         const deltaHistoriesSq = Array.from({ length: n }, () => []);
         
         const iterCount = new Array(n).fill(0);
         const finalCorrections = new Array(n);
+        const lastNormSq = new Array(n).fill(null);
 
         for (let k = 0; k < n; k++) {
             zRe[k] = z[k].re;
@@ -1101,12 +1276,14 @@ function startCalculationAsync() {
             t = translations[currentLang];
             const batchStartTime = Date.now();
             let allConverged = false;
+            let timedOut = false;
+            let currentMaxNormSq = new Decimal(0);
 
             while (iter <= MAX_ITER) {
                 allConverged = true;
+                currentMaxNormSq = new Decimal(0);
 
                 for (let i = 0; i < n; i++) {
-                    // --- 個別根収束ステータス管理 (Root-wise Convergence Locking) ---
                     if (converged[i]) {
                         nextZRe[i] = zRe[i];
                         nextZIm[i] = zIm[i];
@@ -1138,12 +1315,24 @@ function startCalculationAsync() {
                     }
 
                     const dNorm = dRe.mul(dRe).add(dIm.mul(dIm));
+                    if (dNorm.isZero()) {
+                        const nudge = new Decimal("1e-100").mul(i + 1);
+                        allConverged = false;
+                        iterCount[i] = iter;
+                        nextZRe[i] = ziRe.add(nudge);
+                        nextZIm[i] = ziIm.add(nudge);
+                        continue;
+                    }
                     const deltaRe = vRe.mul(dRe).add(vIm.mul(dIm)).div(dNorm);
                     const deltaIm = vIm.mul(dRe).sub(vRe.mul(dIm)).div(dNorm);
 
                     const normSq = deltaRe.mul(deltaRe).add(deltaIm.mul(deltaIm));
+                    lastNormSq[i] = normSq;
 
-                    // --- 補正量の履歴更新 ---
+                    if (normSq.gt(currentMaxNormSq)) {
+                        currentMaxNormSq = normSq;
+                    }
+
                     deltaHistoriesSq[i].push(normSq);
                     if (deltaHistoriesSq[i].length > HISTORY_SIZE) {
                         deltaHistoriesSq[i].shift();
@@ -1152,7 +1341,6 @@ function startCalculationAsync() {
                     const calculatedNextRe = ziRe.sub(deltaRe);
                     const calculatedNextIm = ziIm.sub(deltaIm);
 
-                    // --- 厳密な収束判定 ---
                     if (normSq.lte(STRICT_TOLERANCE_SQ)) {
                         converged[i] = true;
                         iterCount[i] = iter;
@@ -1162,18 +1350,15 @@ function startCalculationAsync() {
                         continue;
                     }
 
-                    // --- 補正量の停滞検知 (Stagnation Detection) ---
                     if (deltaHistoriesSq[i].length === HISTORY_SIZE && normSq.lte(STAGNATION_BASE_SQ)) {
                         const oldestNormSq = deltaHistoriesSq[i][0];
                         const newestNormSq = deltaHistoriesSq[i][HISTORY_SIZE - 1];
 
                         if (!oldestNormSq.isZero()) {
-                            // 減少率(の2乗)を計算
                             const improvementSq = newestNormSq.div(oldestNormSq);
-                            
-                            // 減少率が STAGNATION_RATIO_SQ 以上なら停滞(頭打ち)とみなす
                             if (improvementSq.gte(STAGNATION_RATIO_SQ)) {
-                                converged[i] = true; // 強制ロック (アーリー・エグジット)
+                                converged[i] = true;
+                                stagnated[i] = true;
                                 iterCount[i] = iter;
                                 finalCorrections[i] = Decimal.sqrt(normSq).mul(rootScale);
                                 nextZRe[i] = calculatedNextRe;
@@ -1183,7 +1368,6 @@ function startCalculationAsync() {
                         }
                     }
 
-                    // 未収束・非停滞の根のみ更新
                     allConverged = false;
                     iterCount[i] = iter;
                     nextZRe[i] = calculatedNextRe;
@@ -1195,7 +1379,10 @@ function startCalculationAsync() {
                     zIm[i] = nextZIm[i];
                 }
 
-                // --- 全ての根がロックされたらループ脱出 ---
+                const currentMaxCorrection = Decimal.sqrt(currentMaxNormSq).mul(rootScale);
+                document.getElementById('statusMaxDelta').innerText =
+                    `${t.statusMaxDeltaPrefix}${currentMaxCorrection.toExponential(4)}`;
+
                 if (allConverged || iter >= MAX_ITER) {
                     break;
                 }
@@ -1203,24 +1390,34 @@ function startCalculationAsync() {
                 iter++;
 
                 if (Date.now() - batchStartTime >= 40) {
-                    break; // UI応答性維持のためタイムスライス
+                    timedOut = true;
+                    break;
                 }
             }
 
+            const completedIter = timedOut ? iter - 1 : iter;
             const convergedInFactor = converged.filter(Boolean).length * multiplicity;
             const convergence = ((convergedDegree + convergedInFactor) / originalDegree) * 100;
             document.getElementById('statusLoop').innerText =
-                `${t.statusFactorPrefix} ${factorIndex + 1} / ${factors.length} | ${t.statusLoopPrefix}: ${Math.min(iter, MAX_ITER)} / ${MAX_ITER}`;
+                `${t.statusFactorPrefix} ${factorIndex + 1} / ${factors.length} | ${t.statusLoopPrefix}: ${Math.min(completedIter, MAX_ITER)} / ${MAX_ITER}`;
             document.getElementById('statusConvergence').innerText =
                 `${t.statusConvergencePrefix}${convergence.toFixed(1)}% (${convergedDegree + convergedInFactor}/${originalDegree})`;
             document.getElementById('progressBar').style.width = `${convergence}%`;
 
-            if (allConverged || iter >= MAX_ITER) {
-                totalIterations += iter;
+            if (!timedOut && (allConverged || iter >= MAX_ITER)) {
+                totalIterations += completedIter;
+                const lockedCount = converged.filter(Boolean).length;
+                const stagnatedCount = stagnated.filter(Boolean).length;
+                logDebug(
+                    `▶ 因子 ${factorIndex + 1}/${factors.length} 完了 [反復 ${completedIter}/${MAX_ITER}]: ロック ${lockedCount}/${n} (うち停滞早期離脱 ${stagnatedCount})`,
+                    `▶ Factor ${factorIndex + 1}/${factors.length} finished [Iter ${completedIter}/${MAX_ITER}]: locked ${lockedCount}/${n} (stagnation early-exit: ${stagnatedCount})`
+                );
 
                 for (let i = 0; i < n; i++) {
                     if (!finalCorrections[i]) {
-                        finalCorrections[i] = new Decimal(Infinity);
+                        finalCorrections[i] = lastNormSq[i]
+                            ? Decimal.sqrt(lastNormSq[i]).mul(rootScale)
+                            : new Decimal(0);
                     }
                 }
 
@@ -1235,7 +1432,11 @@ function startCalculationAsync() {
                     });
                 }
 
-                finalRoots.sort((a, b) => (a.re.sub(b.re).isNegative() ? -1 : 1));
+                finalRoots.sort((a, b) => {
+                    if (!a.re.eq(b.re)) return a.re.lt(b.re) ? -1 : 1;
+                    if (!a.im.eq(b.im)) return a.im.lt(b.im) ? -1 : 1;
+                    return 0;
+                });
 
                 finalRoots.forEach(ans => {
                     for (let copy = 0; copy < multiplicity; copy++) {
@@ -1244,6 +1445,7 @@ function startCalculationAsync() {
                             reStr: ans.re.mul(rootScale).toString(),
                             imStr: ans.im.mul(rootScale).toString(),
                             correctionStr: ans.finalCorrection.isFinite() ? ans.finalCorrection.toExponential(4) : "Inf",
+                            finalCorrectionVal: ans.finalCorrection,
                             iterations: ans.iter,
                             multiplicity,
                             statusClass: ans.converged ? "err-ok" : "err-warn"
@@ -1260,7 +1462,6 @@ function startCalculationAsync() {
                     }
                 }, 0);
             } else {
-                iter++;
                 setTimeout(() => {
                     try {
                         stepBatch();
@@ -1309,7 +1510,11 @@ function displayResults(results, hasMultiplicity, coefficients, originalDegree, 
     results.forEach((result, index) => { result.id = index + 1; });
     let convergedCount = 0;
     let residualPassCount = 0;
+    let maxCorrection = new Decimal(0);
     results.forEach(result => {
+        if (result.finalCorrectionVal && result.finalCorrectionVal.isFinite()) {
+            maxCorrection = Decimal.max(maxCorrection, result.finalCorrectionVal);
+        }
         const residual = normalizedResidual(
             coefficients,
             new Decimal(result.reStr),
@@ -1373,7 +1578,8 @@ function displayResults(results, hasMultiplicity, coefficients, originalDegree, 
         convergedCount,
         residualPassCount,
         polynomialResidual,
-        polynomialResidualPass
+        polynomialResidualPass,
+        maxCorrectionStr: maxCorrection.isZero() ? "0.0e+0" : maxCorrection.toExponential(4)
     };
 }
 

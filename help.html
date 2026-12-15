@@ -91,11 +91,11 @@
   <div class="section">
     <h2 id="sec1-title">💡 使い方・基本操作</h2>
     <div id="sec1-body">
-      <p>MethodDka はDKA本体を260桁で演算し、実部は最大200有効桁、虚部は10<sup>-200</sup>単位に丸めて表示します。表示桁数・反復収束・残差検査は数値診断であり、根の正しさや誤差の保証ではありません。</p>
+      <p>MethodDka は前処理を600桁（整数係数はBigInt厳密演算）、DKA本体を500桁で演算し、実部は最大180有効桁、虚部は10<sup>-180</sup>単位に丸めて表示します。表示桁数・反復収束・残差検査は数値診断であり、根の正しさや誤差の保証ではありません。</p>
       <ul>
-        <li><strong>次数指定:</strong> 計算したい多項式の最高次数 $n$（最大 200）を入力し「入力欄生成」を押します。</li>
+        <li><strong>次数指定:</strong> 計算したい多項式の最高次数 $n$（最大 1000）を入力し「入力欄生成」を押します。</li>
         <li><strong>一括ペースト:</strong> 係数データを $a_n, a_{n-1}, \dots, a_0$ の降順（カンマまたは空白区切り）でペーストし「一括反映」を押すと、全係数が各入力欄へ一度に設定されます。</li>
-        <li><strong>計算実行:</strong> 「🚀 高精度数値計算開始！」を押すと、260桁の内部精度（60桁のガード桁）で計算します。実部は最大200有効桁、虚部は小数点以下200桁で表示します。スケール後の補正量閾値は1e-220、正規化残差と係数再構成の検査閾値は1e-180です。これらの数値検査は真の誤差や正しさを保証しません。</li>
+        <li><strong>計算実行:</strong> 「🚀 高精度数値計算開始！」を押すと、前処理600桁（BigInt / ε<sub>pre</sub>=1e-250）およびDKA 500桁の内部精度で計算します。実部は最大180有効桁、虚部は小数点以下180桁で表示します。スケール後の収束判定閾値は1e-220、正規化残差と係数再構成のPass基準は1e-180です。これらの数値検査は真の誤差や正しさを保証しません。</li>
       </ul>
     </div>
   </div>
@@ -131,12 +131,12 @@
       btnLang: "English",
       sec1Title: "💡 使い方・基本操作",
       sec1Body: `
-        <p>MethodDka はDKA本体を260桁で演算し、実部は最大200有効桁、虚部は10<sup>-200</sup>単位に丸めて表示します。表示桁数・反復収束・残差検査は数値診断であり、根の正しさや誤差の保証ではありません。</p>
+        <p>MethodDka は前処理を600桁（整数係数はBigInt厳密演算）、DKA本体を500桁で演算し、実部は最大180有効桁、虚部は10<sup>-180</sup>単位に丸めて表示します。表示桁数・反復収束・残差検査は数値診断であり、根の正しさや誤差の保証ではありません。</p>
         <ul>
-          <li><strong>次数指定:</strong> 計算する多項式の最高次数 n（最大200）を入力し、「入力欄生成」を押します。</li>
+          <li><strong>次数指定:</strong> 計算する多項式の最高次数 n（最大1000）を入力し、「入力欄生成」を押します。</li>
           <li><strong>一括ペースト:</strong> 係数を降べき順（a_n, a_{n-1}, ..., a_0）にカンマまたは空白で区切って貼り付け、「一括反映」を押します。</li>
-          <li><strong>v3.4.0 重根前処理:</strong> 整数係数はBigIntで厳密に、それ以外は320桁精度でユン平方無因子分解を行います。異なる重複度の根を因子群へ分離し、各因子を既存DKAエンジンで個別に解きます。</li>
-          <li><strong>計算実行:</strong> 「🚀 高精度数値計算開始！」を押すと、260桁の内部精度（60桁のガード桁）で計算します。実部は最大200有効桁、虚部は小数点以下200桁で表示します。スケール後の補正量閾値は1e-220、正規化残差と係数再構成の検査閾値は1e-180です。これらの数値検査は真の誤差や正しさを保証しません。</li>
+          <li><strong>v3.6.1 重根前処理:</strong> 整数係数はBigIntで厳密に、非整数係数は600桁精度（ε<sub>pre</sub>=1e-250）でユン平方無因子分解を行います。異なる重複度の根を因子群へ分離し、各因子をDKAエンジンで個別に解きます。</li>
+          <li><strong>計算実行:</strong> 「🚀 高精度数値計算開始！」を押すと、500桁の内部精度で計算します。実部は最大180有効桁、虚部は小数点以下180桁で表示します。スケール後の収束判定閾値は1e-220、正規化残差と係数再構成のPass基準は1e-180です（残差 ≤ 1e-180 で緑色 Pass）。これらの数値検査は真の誤差や正しさを保証しません。</li>
           <li><strong>Gemini Pro解説 (任意):</strong> 計算後にGemini APIキーを入力し、解説ボタンを押すと係数と計算結果をGoogle Gemini APIへ送信して解説を表示します。キーは送信時に入力欄から消去され、保存されません。</li>
         </ul>
       `,
@@ -157,12 +157,12 @@
       btnLang: "日本語",
       sec1Title: "💡 How to Use & Basic Operations",
       sec1Body: `
-        <p>MethodDka uses 260-digit DKA arithmetic. The real part is displayed to at most 200 significant digits; the imaginary part is rounded to the nearest 10<sup>-200</sup>. Output length, iteration convergence, and residual checks are numerical diagnostics, not guarantees of root accuracy or error bounds.</p>
+        <p>MethodDka uses 600-digit preprocessing (exact BigInt for integer coefficients) and 500-digit DKA internal arithmetic. The real part is displayed to at most 180 significant digits; the imaginary part is rounded to the nearest 10<sup>-180</sup>. Output length, iteration convergence, and residual checks are numerical diagnostics, not guarantees of root accuracy or error bounds.</p>
         <ul>
-          <li><strong>Degree Specification:</strong> Enter the polynomial degree n (up to 200) and click "Generate Fields".</li>
+          <li><strong>Degree Specification:</strong> Enter the polynomial degree n (up to 1000) and click "Generate Fields".</li>
           <li><strong>Bulk Paste:</strong> Paste coefficient data in descending order (a_n, a_{n-1}, ..., a_0 separated by commas or spaces) and click "Apply Bulk" to populate all fields at once.</li>
-          <li><strong>v3.4.0 Multiple-root preprocessing:</strong> Yun square-free decomposition uses exact BigInt arithmetic for integer coefficients and 320-digit arithmetic otherwise, then separates roots by multiplicity and solves each factor using the existing DKA engine.</li>
-          <li><strong>Execution:</strong> Click "🚀 Start High-Precision Numerical Calculation!" to calculate with 260-digit internal precision (60 guard digits). The real part is displayed to at most 200 significant digits; the imaginary part is displayed to 200 decimal places. The scaled correction threshold is 1e-220; normalized residual and coefficient reconstruction checks use 1e-180. These numerical checks do not guarantee the true error or correctness.</li>
+          <li><strong>v3.6.1 Multiple-root preprocessing:</strong> Yun square-free decomposition uses exact BigInt arithmetic for integer coefficients and 600-digit arithmetic (ε<sub>pre</sub>=1e-250) otherwise, then separates roots by multiplicity and solves each factor using the DKA engine.</li>
+          <li><strong>Execution:</strong> Click "🚀 Start High-Precision Numerical Calculation!" to calculate with 500-digit internal precision. The real part is displayed to at most 180 significant digits; the imaginary part is displayed to 180 decimal places. The scaled convergence threshold is 1e-220; normalized residual and coefficient reconstruction Pass checks use 1e-180 (highlighted green on Pass). These numerical checks do not guarantee the true error or correctness.</li>
           <li><strong>Optional Gemini Pro explanation:</strong> After calculation, enter a Gemini API key and click the explanation button to send the coefficients and results to the Google Gemini API. The key field is cleared on submission and the key is not saved.</li>
         </ul>
       `,
